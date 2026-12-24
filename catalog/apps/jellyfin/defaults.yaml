@@ -1,0 +1,26 @@
+apiVersion: v1
+kind: ConfigMap
+metadata:
+  name: jellyfin-values-default
+  namespace: jellyfin
+  labels:
+    reconcile.fluxcd.io/watch: Enabled
+data:
+  values.yaml: |
+    persistence:
+      config:
+        enabled: true
+        size: 5Gi
+        annotations:
+          helm.sh/resource-policy: keep # survive an uninstall
+      media:
+        enabled: true
+        size: 25Gi
+        annotations:
+          helm.sh/resource-policy: keep
+        # To use an existing media share instead:
+        # type: nfs
+        # nfsServer: 192.168.1.10
+        # nfsPath: /volume1/media
+    ingress:
+      enabled: false

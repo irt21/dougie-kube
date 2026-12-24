@@ -1,0 +1,9 @@
+name: Jellyfin
+description: Media server for streaming your own films, series and music.
+category: Media
+icon: https://raw.githubusercontent.com/jellyfin/jellyfin-ux/master/branding/SVG/icon-transparent.svg
+links:
+  - name: Website
+    url: https://jellyfin.org
+  - name: Chart
+    url: https://github.com/jellyfin/jellyfin-helm

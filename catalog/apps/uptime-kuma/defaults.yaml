@@ -1,0 +1,17 @@
+apiVersion: v1
+kind: ConfigMap
+metadata:
+  name: uptime-kuma-values-default
+  namespace: uptime-kuma
+  labels:
+    reconcile.fluxcd.io/watch: Enabled
+data:
+  values.yaml: |
+    # Runs as a StatefulSet, so that the volume survives an uninstall.
+    useDeploy: false
+    volume:
+      enabled: true
+      size: 4Gi
+      storageClassName: ""
+    ingress:
+      enabled: false

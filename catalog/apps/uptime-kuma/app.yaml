@@ -1,0 +1,9 @@
+name: Uptime Kuma
+description: Monitors your websites and services and alerts you when they go down.
+category: Monitoring
+icon: https://raw.githubusercontent.com/louislam/uptime-kuma/master/public/icon.svg
+links:
+  - name: Website
+    url: https://uptime.kuma.pet
+  - name: Chart
+    url: https://github.com/dirsigler/uptime-kuma-helm

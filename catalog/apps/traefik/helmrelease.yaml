@@ -1,0 +1,47 @@
+apiVersion: source.toolkit.fluxcd.io/v1
+kind: HelmRepository
+metadata:
+  name: traefik
+  namespace: traefik
+spec:
+  type: oci
+  interval: 1h
+  url: oci://ghcr.io/traefik/helm
+---
+apiVersion: helm.toolkit.fluxcd.io/v2
+kind: HelmRelease
+metadata:
+  name: traefik
+  namespace: traefik
+  labels:
+    parent-kustomization: traefik
+spec:
+  interval: 10m
+  releaseName: traefik
+  chart:
+    spec:
+      chart: traefik
+      version: ">=43.0.0 <44.0.0"
+      interval: 1h
+      sourceRef:
+        kind: HelmRepository
+        name: traefik
+  install:
+    crds: CreateReplace
+    strategy:
+      name: RetryOnFailure
+      retryInterval: 3m
+  upgrade:
+    crds: CreateReplace
+    strategy:
+      name: RetryOnFailure
+      retryInterval: 3m
+  valuesFrom:
+    - kind: ConfigMap
+      name: traefik-values-default
+    - kind: ConfigMap
+      name: traefik-values
+      optional: true
+    - kind: Secret
+      name: traefik-values-secret
+      optional: true

@@ -1,0 +1,46 @@
+apiVersion: source.toolkit.fluxcd.io/v1
+kind: HelmRepository
+metadata:
+  name: uptime-kuma
+  namespace: uptime-kuma
+spec:
+  interval: 1h
+  url: https://dirsigler.github.io/uptime-kuma-helm
+---
+apiVersion: helm.toolkit.fluxcd.io/v2
+kind: HelmRelease
+metadata:
+  name: uptime-kuma
+  namespace: uptime-kuma
+  labels:
+    parent-kustomization: uptime-kuma
+spec:
+  interval: 10m
+  releaseName: uptime-kuma
+  chart:
+    spec:
+      chart: uptime-kuma
+      version: ">=4.0.0 <5.0.0"
+      interval: 1h
+      sourceRef:
+        kind: HelmRepository
+        name: uptime-kuma
+  install:
+    crds: CreateReplace
+    strategy:
+      name: RetryOnFailure
+      retryInterval: 3m
+  upgrade:
+    crds: CreateReplace
+    strategy:
+      name: RetryOnFailure
+      retryInterval: 3m
+  valuesFrom:
+    - kind: ConfigMap
+      name: uptime-kuma-values-default
+    - kind: ConfigMap
+      name: uptime-kuma-values
+      optional: true
+    - kind: Secret
+      name: uptime-kuma-values-secret
+      optional: true

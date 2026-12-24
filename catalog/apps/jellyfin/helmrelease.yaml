@@ -1,0 +1,46 @@
+apiVersion: source.toolkit.fluxcd.io/v1
+kind: HelmRepository
+metadata:
+  name: jellyfin
+  namespace: jellyfin
+spec:
+  interval: 1h
+  url: https://jellyfin.github.io/jellyfin-helm
+---
+apiVersion: helm.toolkit.fluxcd.io/v2
+kind: HelmRelease
+metadata:
+  name: jellyfin
+  namespace: jellyfin
+  labels:
+    parent-kustomization: jellyfin
+spec:
+  interval: 10m
+  releaseName: jellyfin
+  chart:
+    spec:
+      chart: jellyfin
+      version: ">=3.0.0 <4.0.0"
+      interval: 1h
+      sourceRef:
+        kind: HelmRepository
+        name: jellyfin
+  install:
+    crds: CreateReplace
+    strategy:
+      name: RetryOnFailure
+      retryInterval: 3m
+  upgrade:
+    crds: CreateReplace
+    strategy:
+      name: RetryOnFailure
+      retryInterval: 3m
+  valuesFrom:
+    - kind: ConfigMap
+      name: jellyfin-values-default
+    - kind: ConfigMap
+      name: jellyfin-values
+      optional: true
+    - kind: Secret
+      name: jellyfin-values-secret
+      optional: true

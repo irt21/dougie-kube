@@ -1,0 +1,15 @@
+apiVersion: v1
+kind: ConfigMap
+metadata:
+  name: traefik-values-default
+  namespace: traefik
+  labels:
+    reconcile.fluxcd.io/watch: Enabled
+data:
+  values.yaml: |
+    # Traefik asks for a LoadBalancer address. If your cluster has nothing that
+    # hands those out (MetalLB, k3s ServiceLB, ...), change the type to NodePort,
+    # or the install will wait for an address forever.
+    service:
+      spec:
+        type: LoadBalancer

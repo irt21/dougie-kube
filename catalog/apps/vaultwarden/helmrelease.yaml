@@ -1,0 +1,46 @@
+apiVersion: source.toolkit.fluxcd.io/v1
+kind: HelmRepository
+metadata:
+  name: vaultwarden
+  namespace: vaultwarden
+spec:
+  interval: 1h
+  url: https://guerzon.github.io/vaultwarden
+---
+apiVersion: helm.toolkit.fluxcd.io/v2
+kind: HelmRelease
+metadata:
+  name: vaultwarden
+  namespace: vaultwarden
+  labels:
+    parent-kustomization: vaultwarden
+spec:
+  interval: 10m
+  releaseName: vaultwarden
+  chart:
+    spec:
+      chart: vaultwarden
+      version: ">=0.46.0 <0.47.0"
+      interval: 1h
+      sourceRef:
+        kind: HelmRepository
+        name: vaultwarden
+  install:
+    crds: CreateReplace
+    strategy:
+      name: RetryOnFailure
+      retryInterval: 3m
+  upgrade:
+    crds: CreateReplace
+    strategy:
+      name: RetryOnFailure
+      retryInterval: 3m
+  valuesFrom:
+    - kind: ConfigMap
+      name: vaultwarden-values-default
+    - kind: ConfigMap
+      name: vaultwarden-values
+      optional: true
+    - kind: Secret
+      name: vaultwarden-values-secret
+      optional: true

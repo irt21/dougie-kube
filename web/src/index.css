@@ -1,0 +1,51 @@
+@import "tailwindcss";
+
+:root {
+  color-scheme: light dark;
+  --bg: light-dark(#eef2f3, #10171a);
+  --panel: light-dark(#ffffff, #182226);
+  --line: light-dark(#d5dee0, #2b393e);
+  --text: light-dark(#17252a, #e4ecee);
+  --muted: light-dark(#5a6c72, #94a7ad);
+  --accent: light-dark(#0f766e, #2dd4bf);
+  --on-accent: light-dark(#ffffff, #06231f);
+  --ok: light-dark(#15803d, #4ade80);
+  --busy: light-dark(#1d6fb8, #60a5fa);
+  --bad: light-dark(#c02626, #f87171);
+  --idle: light-dark(#75858a, #8b9da3);
+  --warn: light-dark(#a35a00, #fbbf24);
+}
+
+@theme inline {
+  --color-bg: var(--bg);
+  --color-panel: var(--panel);
+  --color-line: var(--line);
+  --color-text: var(--text);
+  --color-muted: var(--muted);
+  --color-accent: var(--accent);
+  --color-on-accent: var(--on-accent);
+  --color-ok: var(--ok);
+  --color-busy: var(--busy);
+  --color-bad: var(--bad);
+  --color-idle: var(--idle);
+  --color-warn: var(--warn);
+}
+
+body {
+  background: var(--bg);
+  color: var(--text);
+}
+
+:focus-visible {
+  outline: 2px solid var(--accent);
+  outline-offset: 2px;
+}
+
+button:not(:disabled) {
+  cursor: pointer;
+}
+
+.cm-editor {
+  height: 100%;
+  font-size: 13px;
+}

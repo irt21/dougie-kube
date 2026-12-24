@@ -1,0 +1,9 @@
+name: Traefik
+description: Reverse proxy and ingress controller. Gives your other apps proper addresses and HTTPS.
+category: Networking
+icon: https://raw.githubusercontent.com/traefik/traefik/master/docs/content/assets/img/traefik.logo.png
+links:
+  - name: Website
+    url: https://traefik.io/traefik/
+  - name: Chart
+    url: https://github.com/traefik/traefik-helm-chart
