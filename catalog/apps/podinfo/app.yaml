@@ -1,0 +1,7 @@
+name: Podinfo
+description: A tiny demo web app. Handy for checking that installs and overrides work.
+category: Demo
+icon: https://raw.githubusercontent.com/stefanprodan/podinfo/gh-pages/cuddle_clap.gif
+links:
+  - name: Source
+    url: https://github.com/stefanprodan/podinfo

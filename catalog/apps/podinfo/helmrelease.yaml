@@ -1,0 +1,47 @@
+apiVersion: source.toolkit.fluxcd.io/v1
+kind: HelmRepository
+metadata:
+  name: podinfo
+  namespace: podinfo
+spec:
+  type: oci
+  interval: 1h
+  url: oci://ghcr.io/stefanprodan/charts
+---
+apiVersion: helm.toolkit.fluxcd.io/v2
+kind: HelmRelease
+metadata:
+  name: podinfo
+  namespace: podinfo
+  labels:
+    parent-kustomization: podinfo
+spec:
+  interval: 10m
+  releaseName: podinfo
+  chart:
+    spec:
+      chart: podinfo
+      version: ">=7.0.0 <8.0.0"
+      interval: 1h
+      sourceRef:
+        kind: HelmRepository
+        name: podinfo
+  install:
+    crds: CreateReplace
+    strategy:
+      name: RetryOnFailure
+      retryInterval: 3m
+  upgrade:
+    crds: CreateReplace
+    strategy:
+      name: RetryOnFailure
+      retryInterval: 3m
+  valuesFrom:
+    - kind: ConfigMap
+      name: podinfo-values-default
+    - kind: ConfigMap
+      name: podinfo-values
+      optional: true
+    - kind: Secret
+      name: podinfo-values-secret
+      optional: true

@@ -1,0 +1,23 @@
+# Flux blocks traffic into flux-system from other namespaces by default. The
+# webapp reads the catalog from source-controller, so allow only that.
+apiVersion: networking.k8s.io/v1
+kind: NetworkPolicy
+metadata:
+  name: allow-dougie-kube
+  namespace: flux-system
+spec:
+  podSelector:
+    matchLabels:
+      app: source-controller
+  policyTypes: [Ingress]
+  ingress:
+    - from:
+        - namespaceSelector:
+            matchLabels:
+              kubernetes.io/metadata.name: dougie-kube
+          podSelector:
+            matchLabels:
+              app.kubernetes.io/name: dougie-kube
+      ports:
+        - port: 9090
+          protocol: TCP

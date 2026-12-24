@@ -1,0 +1,16 @@
+apiVersion: v1
+kind: ConfigMap
+metadata:
+  name: podinfo-values-default
+  namespace: podinfo
+  labels:
+    reconcile.fluxcd.io/watch: Enabled
+data:
+  values.yaml: |
+    replicaCount: 1
+    ui:
+      message: Hello from dougie-kube
+    resources:
+      requests:
+        cpu: 10m
+        memory: 32Mi
