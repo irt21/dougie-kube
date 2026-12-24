@@ -57,30 +57,11 @@ spec:
 
 </details>
 
-<details>
-<summary>Ingress example</summary>
+### Use a proper address
 
-```yaml
-apiVersion: networking.k8s.io/v1
-kind: Ingress
-metadata:
-  name: dougie-kube
-  namespace: dougie-kube
-spec:
-  rules:
-    - host: apps.home.example
-      http:
-        paths:
-          - path: /
-            pathType: Prefix
-            backend:
-              service:
-                name: dougie-kube
-                port:
-                  name: http
-```
+If Traefik runs in your cluster (it's in the catalog), the webapp is also available at <http://dougie-kube.home.arpa>. Point that name at Traefik's address in your router's DNS or your `/etc/hosts`. For another hostname or ingress controller, add your own Ingress for the `dougie-kube` service in the `dougie-kube` namespace.
 
-</details>
+Traefik carries your admin password, so prefer the `https://` address, and keep the port-forward in mind: it still works when Traefik doesn't.
 
 ### Change the password
 
@@ -115,7 +96,7 @@ See [catalog/README.md](catalog/README.md).
 You need Docker, Go, Node, `kind`, `kubectl` and `helm`.
 
 ```sh
-make dev-up      # kind cluster + Flux + webapp on http://localhost:8088; prints the password
+make dev-up      # kind cluster + Flux + Traefik + webapp on http://dougie-kube.localhost:8000; prints the password
 make dev-reload  # rebuild and restart the webapp
 make run         # backend and frontend locally, with hot reload, on http://localhost:5173
 make test        # everything CI runs
@@ -123,3 +104,22 @@ make dev-down    # delete the cluster
 ```
 
 `dev-up` uses its own cluster and kubeconfig, so your current `kubectl` context stays as it is. Flux follows your current branch **on GitHub**, so push changes to `catalog/` or `deploy/` to try them. Webapp changes only need `make dev-reload`.
+
+### Open apps through Traefik
+
+On a new cluster, `dev-up` also installs Traefik and exposes it on <http://localhost:8000> and <https://localhost:8443> (self-signed certificate). Give an app an ingress with a `.localhost` name in its **Overrides**, for example for Podinfo:
+
+```yaml
+ingress:
+  enabled: true
+  className: traefik
+  hosts:
+    - host: podinfo.localhost
+      paths:
+        - path: /
+          pathType: Prefix
+```
+
+Then open <http://podinfo.localhost:8000>. A plain "404 page not found" means Traefik works, but no ingress has that hostname.
+
+Clusters created before this was added need `make dev-down dev-up`, which deletes their apps and data. If you uninstall Traefik and delete its data, `dev-up` installs it again.

@@ -20,16 +20,11 @@ patches:
             containers:
               - name: dougie-kube
                 imagePullPolicy: Never
-  - patch: |
-      apiVersion: v1
-      kind: Service
-      metadata:
-        name: dougie-kube
-        namespace: dougie-kube
-      spec:
-        type: NodePort
-        ports:
-          - name: http
-            port: 80
-            targetPort: http
-            nodePort: 30080
+  # *.localhost resolves to this machine, so no DNS setup is needed.
+  - target:
+      kind: Ingress
+      name: dougie-kube
+    patch: |
+      - op: replace
+        path: /spec/rules/0/host
+        value: dougie-kube.localhost

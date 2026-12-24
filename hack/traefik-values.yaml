@@ -1,0 +1,9 @@
+# Dev cluster only: fixed ports that kind forwards to localhost:8000 and :8443.
+service:
+  spec:
+    type: NodePort
+ports:
+  web:
+    nodePort: 30081
+  websecure:
+    nodePort: 30444

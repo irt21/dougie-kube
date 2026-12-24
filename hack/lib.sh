@@ -4,7 +4,7 @@ set -euo pipefail
 cd "$(dirname "${BASH_SOURCE[0]}")/.."
 CLUSTER=dougie-dev
 export KUBECONFIG="$PWD/.dev/kubeconfig"
-URL=http://localhost:8088
+URL=http://dougie-kube.localhost:8000 # through Traefik
 mkdir -p .dev
 
 build_image() {

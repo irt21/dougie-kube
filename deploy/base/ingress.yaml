@@ -1,0 +1,22 @@
+# Reaches the webapp through Traefik. Without Traefik in the cluster this does
+# nothing; use a port-forward instead (see the README).
+apiVersion: networking.k8s.io/v1
+kind: Ingress
+metadata:
+  name: dougie-kube
+  namespace: dougie-kube
+spec:
+  ingressClassName: traefik
+  rules:
+    # Always set a host: without one, the login page would answer on every
+    # address Traefik listens on.
+    - host: dougie-kube.home.arpa
+      http:
+        paths:
+          - path: /
+            pathType: Prefix
+            backend:
+              service:
+                name: dougie-kube
+                port:
+                  name: http

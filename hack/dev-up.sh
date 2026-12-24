@@ -33,8 +33,49 @@ kubectl -n flux-system wait fluxinstance/flux --for=condition=Ready --timeout=5m
 kubectl -n flux-system wait kustomization/dougie-kube --for=condition=Ready --timeout=3m
 kubectl -n dougie-kube rollout status deployment/dougie-kube --timeout=2m
 
-echo
-echo "Webapp:   $URL"
 password=$(kubectl -n dougie-kube get secret dougie-kube-admin -o jsonpath='{.data.initialPassword}' 2>/dev/null | base64 -d || true)
+
+# Install Traefik the way a user would, through the webapp. Only on clusters that
+# never had it, so that uninstalling or reconfiguring it sticks. The webapp itself
+# is only exposed through Traefik, so this first contact needs a port-forward.
+install_traefik() {
+  local jar body forward=http://localhost:8089
+  kubectl -n dougie-kube port-forward service/dougie-kube 8089:80 >/dev/null 2>&1 &
+  trap "kill $! 2>/dev/null || true" EXIT
+  jar=$(mktemp)
+  body=$(python3 -c 'import json; print(json.dumps({"values": {"overrides": open("hack/traefik-values.yaml").read()}}))')
+  # The webapp may still be loading the catalog, hence the retries.
+  for _ in $(seq 20); do
+    if printf '{"password":"%s"}' "$password" |
+      curl -fsS -m 10 -c "$jar" -H 'Content-Type: application/json' -d @- "$forward/api/login" >/dev/null 2>&1 &&
+      curl -fsS -m 90 -b "$jar" -H 'Content-Type: application/json' -d "$body" "$forward/api/apps/traefik" >/dev/null 2>&1; then
+      rm -f "$jar"
+      kubectl -n traefik wait helmrelease/traefik --for=condition=Ready --timeout=3m
+      return
+    fi
+    sleep 4
+  done
+  rm -f "$jar"
+  return 1
+}
+by_hand="kubectl -n dougie-kube port-forward service/dougie-kube 8089:80, then http://localhost:8089"
+if ! docker port "$CLUSTER-control-plane" 30081 >/dev/null 2>&1; then
+  echo "This cluster was created before Traefik was exposed. 'make dev-down dev-up' recreates it, but deletes all its apps and data." >&2
+  webapp=$by_hand
+elif ! kubectl get namespace traefik >/dev/null 2>&1 && [ -z "$password" ]; then
+  echo "Traefik is missing, and the admin password was changed. Install it from the catalog with the overrides in hack/traefik-values.yaml." >&2
+  webapp=$by_hand
+elif ! kubectl get namespace traefik >/dev/null 2>&1 && ! { echo "==> Installing Traefik"; install_traefik; }; then
+  echo "Traefik could not be installed. Check it in the webapp." >&2
+  webapp=$by_hand
+elif ! kubectl -n traefik get helmrelease traefik >/dev/null 2>&1; then
+  echo "Traefik is uninstalled. Reinstall it in the webapp to use the usual address." >&2
+  webapp=$by_hand
+else
+  webapp=$URL
+fi
+
+echo
+echo "Webapp:   $webapp"
 [ -z "$password" ] || echo "Password: $password"
 echo "kubectl:  export KUBECONFIG=$KUBECONFIG"
