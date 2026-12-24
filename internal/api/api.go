@@ -2,6 +2,7 @@
 package api
 
 import (
+	"context"
 	"encoding/json"
 	"errors"
 	"fmt"
@@ -16,7 +17,10 @@ import (
 	"github.com/irt21/dougie-kube/internal/catalog"
 )
 
-const maxBody = 2 << 20
+const (
+	maxBody      = 2 << 20
+	writeTimeout = 2 * time.Minute // longer than apps.Service.SetupTimeout
+)
 
 type Server struct {
 	Apps    *apps.Service
@@ -30,6 +34,13 @@ func (s *Server) Handler() http.Handler {
 	api := http.NewServeMux()
 	handle := func(pattern string, h func(w http.ResponseWriter, r *http.Request) (any, error)) {
 		api.HandleFunc(pattern, func(w http.ResponseWriter, r *http.Request) {
+			if r.Method != http.MethodGet {
+				// Finish what was started even if the browser goes away, so that
+				// closing the tab cannot leave an install half done.
+				ctx, cancel := context.WithTimeout(context.WithoutCancel(r.Context()), writeTimeout)
+				defer cancel()
+				r = r.WithContext(ctx)
+			}
 			body, err := h(w, r)
 			if err != nil {
 				writeError(w, r, err)

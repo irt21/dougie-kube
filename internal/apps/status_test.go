@@ -32,6 +32,8 @@ func TestDeriveState(t *testing.T) {
 	healthy := hr(ready(metav1.ConditionTrue, "", 0))
 	suspended := healthy.DeepCopy()
 	suspended.Spec.Suspend = true
+	stuck := hr(ready(metav1.ConditionFalse, "SourceNotReady", time.Hour))
+	stuck.Status.ObservedGeneration = -1
 	outdated := healthy.DeepCopy()
 	outdated.Generation = 2
 
@@ -60,7 +62,7 @@ func TestDeriveState(t *testing.T) {
 		"upgrading":           {ks: ks(nil), hr: hr(ready(metav1.ConditionUnknown, "Progressing", 0)), want: Progressing},
 		"upgrade failed":      {ks: ks(nil), hr: hr(ready(metav1.ConditionFalse, "UpgradeFailed", 0)), want: Failed},
 		"chart fetching":      {ks: ks(nil), hr: hr(ready(metav1.ConditionFalse, "SourceNotReady", time.Second)), want: Progressing},
-		"chart never arrives": {ks: ks(nil), hr: hr(ready(metav1.ConditionFalse, "SourceNotReady", time.Hour)), want: Failed},
+		"chart never arrives": {ks: ks(nil), hr: stuck, want: Failed},
 	} {
 		if got, _ := deriveState(tc.ks, tc.hr, tc.ns, now); got != tc.want {
 			t.Errorf("%s: got %s, want %s", name, got, tc.want)

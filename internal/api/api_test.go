@@ -1,17 +1,24 @@
 package api
 
 import (
+	"context"
 	"net/http"
 	"net/http/httptest"
 	"strings"
 	"testing"
 	"testing/fstest"
 
+	helmv2 "github.com/fluxcd/helm-controller/api/v2"
+	kustomizev1 "github.com/fluxcd/kustomize-controller/api/v1"
 	"golang.org/x/crypto/bcrypt"
 	corev1 "k8s.io/api/core/v1"
+	"k8s.io/apimachinery/pkg/runtime"
+	clientgoscheme "k8s.io/client-go/kubernetes/scheme"
 	"sigs.k8s.io/controller-runtime/pkg/client"
 	"sigs.k8s.io/controller-runtime/pkg/client/fake"
+	"sigs.k8s.io/controller-runtime/pkg/client/interceptor"
 
+	"github.com/irt21/dougie-kube/internal/apps"
 	"github.com/irt21/dougie-kube/internal/auth"
 	"github.com/irt21/dougie-kube/internal/catalog"
 )
@@ -127,6 +134,42 @@ func TestCrossOriginWritesAreRejected(t *testing.T) {
 	})
 	if w.Code != http.StatusForbidden {
 		t.Errorf("returned %d", w.Code)
+	}
+}
+
+func TestWritesOutliveTheBrowser(t *testing.T) {
+	scheme := runtime.NewScheme()
+	clientgoscheme.AddToScheme(scheme)
+	kustomizev1.AddToScheme(scheme)
+	helmv2.AddToScheme(scheme)
+	var ctxErr error
+	k := interceptor.NewClient(fake.NewClientBuilder().WithScheme(scheme).Build(), interceptor.Funcs{
+		Get: func(ctx context.Context, c client.WithWatch, key client.ObjectKey, obj client.Object, opts ...client.GetOption) error {
+			if _, ok := obj.(*kustomizev1.Kustomization); ok {
+				ctxErr = ctx.Err()
+			}
+			return c.Get(ctx, key, obj, opts...)
+		},
+	})
+	a := auth.New(k, k, "dougie-kube")
+	if err := a.Init(t.Context()); err != nil {
+		t.Fatal(err)
+	}
+	var s corev1.Secret
+	if err := k.Get(t.Context(), client.ObjectKey{Namespace: "dougie-kube", Name: auth.SecretName}, &s); err != nil {
+		t.Fatal(err)
+	}
+	store := catalog.NewStore("x")
+	h := (&Server{Auth: a, Hub: NewHub(), Catalog: store, Apps: &apps.Service{Client: k, Live: k, Catalog: store, Namespace: "dougie-kube"}}).Handler()
+	c := login(t, h, string(s.Data["initialPassword"]))
+	w := do(h, "DELETE", "/api/apps/x", "", func(r *http.Request) {
+		r.AddCookie(c)
+		ctx, cancel := context.WithCancel(r.Context())
+		cancel()
+		*r = *r.WithContext(ctx)
+	})
+	if w.Code != http.StatusNotFound || ctxErr != nil {
+		t.Errorf("returned %d, context error %v", w.Code, ctxErr)
 	}
 }
 

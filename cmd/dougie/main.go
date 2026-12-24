@@ -157,8 +157,8 @@ func run(ctx context.Context) error {
 // followCatalog reloads the catalog whenever Flux fetches a new revision, and
 // retries periodically after failures.
 func followCatalog(ctx context.Context, r client.Reader, key client.ObjectKey, store *catalog.Store, changed <-chan struct{}, notify func()) {
-	tick := time.NewTicker(30 * time.Second)
-	defer tick.Stop()
+	const minRetry, maxRetry = time.Second, 30 * time.Second
+	retry := minRetry
 	for {
 		var repo sourcev1.GitRepository
 		visible := false
@@ -170,6 +170,9 @@ func followCatalog(ctx context.Context, r client.Reader, key client.ObjectKey, s
 			visible, err = store.Refresh(ctx, artifactURL(a.URL), a.Digest, a.Revision)
 			if err != nil {
 				slog.Warn("catalog problem", "revision", a.Revision, "error", err)
+				retry = min(retry*2, maxRetry)
+			} else {
+				retry = maxRetry
 			}
 		}
 		if visible {
@@ -179,7 +182,8 @@ func followCatalog(ctx context.Context, r client.Reader, key client.ObjectKey, s
 		case <-ctx.Done():
 			return
 		case <-changed:
-		case <-tick.C:
+			retry = minRetry
+		case <-time.After(retry):
 		}
 	}
 }

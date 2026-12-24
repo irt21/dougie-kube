@@ -17,6 +17,10 @@ if ! kind get clusters 2>/dev/null | grep -qx "$CLUSTER"; then
 else
   kind export kubeconfig --name "$CLUSTER" --kubeconfig "$KUBECONFIG" >/dev/null 2>&1
 fi
+# kind caps its network agent at 0.1 CPU. With network policies in use it can hit
+# that cap, and then new connections in the whole cluster start to time out.
+kubectl -n kube-system set resources daemonset/kindnet --limits=cpu=1,memory=200Mi >/dev/null
+kubectl -n kube-system rollout status daemonset/kindnet --timeout=1m >/dev/null
 helm upgrade --install flux-operator oci://ghcr.io/controlplaneio-fluxcd/charts/flux-operator \
   --namespace flux-system --create-namespace --wait >/dev/null
 wait "$build"

@@ -25,7 +25,7 @@ const (
 
 // Flux reports a source as not ready while it is still being fetched for the
 // first time. Only call that a failure once it has lasted a while.
-const sourceGrace = time.Minute
+const sourceGrace = 2 * time.Minute
 
 // deriveState folds the Flux objects behind an app into one state. Any of the
 // arguments may be nil when the object does not exist.
@@ -48,16 +48,17 @@ func deriveState(ks *kustomizev1.Kustomization, hr *helmv2.HelmRelease, ns *core
 	if ks.Spec.Suspend || (hr != nil && hr.Spec.Suspend) {
 		return Paused, "Flux is suspended for this app. Changes will not be applied."
 	}
-	if ks.Status.ObservedGeneration == ks.Generation {
-		if c := meta.FindStatusCondition(ks.Status.Conditions, "Ready"); c != nil && c.Status == metav1.ConditionFalse {
-			return Failed, c.Message
-		}
+	// Compare against the condition's own generation: status.observedGeneration
+	// lags behind while Flux is stuck, which is exactly when users need to know.
+	if c := meta.FindStatusCondition(ks.Status.Conditions, "Ready"); c != nil &&
+		c.ObservedGeneration == ks.Generation && c.Status == metav1.ConditionFalse {
+		return Failed, c.Message
 	}
 	if hr == nil {
 		return Progressing, "Waiting for Flux to create the app"
 	}
 	c := meta.FindStatusCondition(hr.Status.Conditions, "Ready")
-	if c == nil || hr.Status.ObservedGeneration != hr.Generation {
+	if c == nil || c.ObservedGeneration != hr.Generation {
 		return Progressing, "Waiting for Flux"
 	}
 	switch c.Status {

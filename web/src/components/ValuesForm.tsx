@@ -120,7 +120,7 @@ function Form({ app, install, onInstalled, stored }: Props & { stored: StoredVal
         <Button kind="primary" disabled={save.isPending || (!install && !dirty)} onClick={() => save.mutate()}>
           {label}
         </Button>
-        {save.isSuccess && !dirty && !install && <span role="status" className="text-sm text-muted">Saved. Flux is applying the change.</span>}
+        {save.isSuccess && !dirty && !install && app.state !== "failed" && <span role="status" className="text-sm text-muted">Saved. Flux is applying the change.</span>}
       </div>
     </section>
   );

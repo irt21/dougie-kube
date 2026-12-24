@@ -37,13 +37,13 @@ export function Shell() {
   return (
     <div className="min-h-screen md:flex">
       <nav className="flex items-center gap-1 bg-[#0d2b2e] p-3 text-[#d5e5e5] md:sticky md:top-0 md:h-screen md:w-52 md:flex-col md:items-stretch">
-        <div className="mr-auto flex items-center gap-2.5 px-2 py-1 font-semibold text-white md:mr-0 md:mb-5">
+        <div className="mr-auto flex items-center gap-2.5 px-2 py-1 font-semibold whitespace-nowrap text-white md:mr-0 md:mb-5">
           <img src="/favicon.svg" alt="" className="size-7" />
           dougie-kube
         </div>
         <Tab to="/">Apps</Tab>
         <Tab to="/catalog">Catalog</Tab>
-        <button type="button" onClick={logout} className="rounded-md px-3 py-2 text-left text-sm hover:bg-white/10 md:mt-auto">
+        <button type="button" onClick={logout} className="rounded-md px-2 py-2 text-left text-sm whitespace-nowrap md:px-3 hover:bg-white/10 md:mt-auto">
           Log out
         </button>
       </nav>
@@ -60,7 +60,7 @@ const Tab = ({ to, children }: { to: string; children: string }) => (
   <NavLink
     to={to}
     end
-    className={({ isActive }) => `rounded-md px-3 py-2 text-sm font-medium ${isActive ? "bg-white/15 text-white" : "hover:bg-white/10"}`}
+    className={({ isActive }) => `rounded-md px-2 py-2 text-sm font-medium md:px-3 ${isActive ? "bg-white/15 text-white" : "hover:bg-white/10"}`}
   >
     {children}
   </NavLink>

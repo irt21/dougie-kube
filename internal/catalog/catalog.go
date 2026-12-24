@@ -12,6 +12,7 @@ import (
 	"errors"
 	"fmt"
 	"io"
+	"net"
 	"net/http"
 	"path"
 	"regexp"
@@ -178,7 +179,11 @@ type Store struct {
 }
 
 func NewStore(root string) *Store {
-	return &Store{root: root, client: &http.Client{Timeout: 30 * time.Second}}
+	// Network policies can silently drop a new pod's first connections, so give
+	// up on connecting early and let the caller retry.
+	transport := http.DefaultTransport.(*http.Transport).Clone()
+	transport.DialContext = (&net.Dialer{Timeout: 3 * time.Second}).DialContext
+	return &Store{root: root, client: &http.Client{Timeout: 30 * time.Second, Transport: transport}}
 }
 
 // Refresh loads the artifact unless it is already loaded. When the artifact
