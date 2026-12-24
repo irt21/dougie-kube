@@ -9,6 +9,7 @@ import (
 	"os"
 	"os/exec"
 	"path/filepath"
+	"slices"
 	"strings"
 	"sync"
 
@@ -23,6 +24,9 @@ type object struct {
 	} `json:"metadata"`
 	Data map[string]string `json:"data"`
 	Spec struct {
+		AccessModes          []string `json:"accessModes"`
+		VolumeClaimTemplates []object `json:"volumeClaimTemplates"`
+
 		URL   string `json:"url"`
 		Chart struct {
 			Spec struct {
@@ -97,6 +101,15 @@ func check(dir string) error {
 		return errors.New("the chart renders nothing")
 	}
 	for _, o := range objs {
+		claims := o.Spec.VolumeClaimTemplates
+		if o.Kind == "PersistentVolumeClaim" {
+			claims = []object{o}
+		}
+		for _, c := range claims {
+			if len(c.Spec.AccessModes) == 0 || slices.Contains(c.Spec.AccessModes, "") {
+				return fmt.Errorf("volume %s has no access mode, which Kubernetes rejects", c.Metadata.Name)
+			}
+		}
 		if o.Kind == "PersistentVolumeClaim" && o.Metadata.Annotations["helm.sh/resource-policy"] != "keep" {
 			return fmt.Errorf("volume %s would be deleted on uninstall; it needs the annotation helm.sh/resource-policy: keep", o.Metadata.Name)
 		}

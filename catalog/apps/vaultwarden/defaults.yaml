@@ -19,6 +19,7 @@ data:
       data:
         name: vaultwarden-data
         size: 5Gi
+        accessMode: ReadWriteOnce
         keepPvc: true
     ingress:
       enabled: false
